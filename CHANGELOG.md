@@ -1,3 +1,26 @@
+# v0.12.0 (Tue Dec 01 2026)
+
+#### 💥 Breaking Changes
+
+- [ENH] Replace `pheno`, `bids`, and `derivatives` commands with single `create` command [#746](https://github.com/neurobagel/bagel-cli/pull/746) ([@alyssadai](https://github.com/alyssadai))
+
+#### 🚀 Enhancements
+
+- [ENH] Support partial JSON-LD output via `--strict` flag for explicit fail-fast behaviour [#756](https://github.com/neurobagel/bagel-cli/pull/756) ([@alyssadai](https://github.com/alyssadai))
+- [ENH] Add `--verbosity` option for warnings logs + above [#760](https://github.com/neurobagel/bagel-cli/pull/760) ([@alyssadai](https://github.com/alyssadai))
+- [REF] Refactor check functions to reduce side effects: raise custom errors, handle similar failures consistently [#750](https://github.com/neurobagel/bagel-cli/pull/750) ([@alyssadai](https://github.com/alyssadai))
+
+#### 🏠 Internal
+
+- [MNT] Run PyPI upload in `afterPublish` instead of `afterRelease` for `auto` [#767](https://github.com/neurobagel/bagel-cli/pull/767) ([@alyssadai](https://github.com/alyssadai))
+- [MNT] Add OpenSSF Scorecard badge [#721](https://github.com/neurobagel/bagel-cli/pull/721) ([@alyssadai](https://github.com/alyssadai))
+
+#### Authors: 1
+
+- Alyssa Dai ([@alyssadai](https://github.com/alyssadai))
+
+---
+
 # v0.11.7 (Mon Nov 09 2026)
 
 #### 🐛 Bug Fixes

@@ -141,9 +141,13 @@ def validate_bids_table(bids_table: pd.DataFrame) -> pd.DataFrame:
     returning it if valid.
     """
     if len(bids_table.index) == 0:
-        raise BagelValidationError(
-            "The BIDS table is empty (only a header row was found). No imaging metadata to add.",
-        )
+        required_columns = {
+            name for name, column in bids_table_model.model.columns.items() if column.required
+        }
+        if required_columns.issubset(bids_table.columns):
+            raise BagelValidationError(
+                "The BIDS table is empty (only a header row was found). No imaging metadata to add.",
+            )
     try:
         validated_bids_table = bids_table_model.model.validate(bids_table)
     except pa.errors.SchemaError as err:

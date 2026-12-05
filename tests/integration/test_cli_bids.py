@@ -9,16 +9,18 @@ from tests import utils
 
 
 @pytest.mark.parametrize(
-    "bids_label,pheno_label,matched",
+    "bids_labels,pheno_label,matched",
     [
-        ("sub-1234", "1234", True),
-        ("sub-1234", "sub-1234", True),
-        ("1234", "1234", True),
-        ("sub-12345", "1234", False),
+        (["sub-1234"], "1234", True),
+        (["sub-1234"], "sub-1234", True),
+        (["1234"], "1234", True),
+        (["sub-12345"], "1234", False),
+        (["sub-Abc"], "abc", False),
+        (["sub-1234", "1234"], "1234", False),
     ],
 )
 def test_bids_subject_prefix_matching(
-    tmp_path, monkeypatch, bids_label, pheno_label, matched
+    tmp_path, monkeypatch, bids_labels, pheno_label, matched
 ):
     monkeypatch.setattr(
         bids_utils,
@@ -31,10 +33,10 @@ def test_bids_subject_prefix_matching(
     graph_dataset = models.Dataset(hasLabel="Example", hasSamples=[subject])
     bids_table = pd.DataFrame(
         {
-            "sub": [bids_label],
-            "ses": [""],
-            "suffix": ["T1w"],
-            "path": [f"{bids_label}/anat/example.nii.gz"],
+            "sub": bids_labels,
+            "ses": [""] * len(bids_labels),
+            "suffix": ["T1w"] * len(bids_labels),
+            "path": [f"{label}/anat/example.nii.gz" for label in bids_labels],
         }
     )
 
@@ -47,7 +49,7 @@ def test_bids_subject_prefix_matching(
     process_bids(bids_table, tmp_path, graph_dataset, VerbosityLevel.ERROR)
     assert subject.hasLabel == pheno_label
     assert len(subject.hasSession) == 1
-    assert subject.hasSession[0].hasFilePath == (tmp_path / bids_label).as_posix()
+    assert subject.hasSession[0].hasFilePath == (tmp_path / bids_labels[0]).as_posix()
 
 
 @pytest.fixture(scope="function")

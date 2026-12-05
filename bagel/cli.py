@@ -693,10 +693,22 @@ def process_bids(
     existing_subs_dict = model_utils.get_subject_instances(graph_dataset)
     bids_subject_ids = list(validated_bids_table["sub"].unique())
 
-    if subjects_missing_from_pheno := model_utils.get_subs_missing_from_pheno_data(
-        subjects=bids_subject_ids,
-        pheno_subjects=existing_subs_dict.keys(),
-    ):
+    bids_subject_id_set = set(bids_subject_ids)
+    pheno_id_by_bids_id = {}
+    for bids_id in bids_subject_ids:
+        unprefixed = bids_id.removeprefix("sub-")
+        # Preserve exact matches and avoid merging two distinct BIDS rows' IDs.
+        pheno_id_by_bids_id[bids_id] = (
+            unprefixed
+            if bids_id not in existing_subs_dict
+            and unprefixed not in bids_subject_id_set
+            else bids_id
+        )
+    if subjects_missing_from_pheno := [
+        bids_id
+        for bids_id, pheno_id in pheno_id_by_bids_id.items()
+        if pheno_id not in existing_subs_dict
+    ]:
         logger.error(
             f"The BIDS metadata table contains {len(subjects_missing_from_pheno)} subject IDs "
             "not found in the phenotypic table:\n"
@@ -756,7 +768,7 @@ def process_bids(
         _bids_sub = validated_bids_table[
             validated_bids_table["sub"] == bids_sub_id
         ]
-        existing_subject = existing_subs_dict[bids_sub_id]
+        existing_subject = existing_subs_dict[pheno_id_by_bids_id[bids_sub_id]]
 
         bids_sessions = list(_bids_sub["ses"].unique())
         # TODO: Do we need to explicitly preprocess cases where ses values are other types of whitespace?

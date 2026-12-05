@@ -1,9 +1,53 @@
 import pandas as pd
 import pytest
 
-from bagel.cli import bagel
-from bagel.utilities import file_utils
+from bagel import models
+from bagel.cli import _StopProcessing, bagel, process_bids
+from bagel.logger import VerbosityLevel
+from bagel.utilities import bids_utils, file_utils
 from tests import utils
+
+
+@pytest.mark.parametrize(
+    "bids_label,pheno_label,matched",
+    [
+        ("sub-1234", "1234", True),
+        ("sub-1234", "sub-1234", True),
+        ("1234", "1234", True),
+        ("sub-12345", "1234", False),
+    ],
+)
+def test_bids_subject_prefix_matching(
+    tmp_path, monkeypatch, bids_label, pheno_label, matched
+):
+    monkeypatch.setattr(
+        bids_utils,
+        "fetch_bids_terms_vocab",
+        lambda: [
+            {"namespace_prefix": "nb", "terms": [{"abbreviation": "T1w", "id": "T1w"}]}
+        ],
+    )
+    subject = models.Subject(hasLabel=pheno_label, hasSession=[])
+    graph_dataset = models.Dataset(hasLabel="Example", hasSamples=[subject])
+    bids_table = pd.DataFrame(
+        {
+            "sub": [bids_label],
+            "ses": [""],
+            "suffix": ["T1w"],
+            "path": [f"{bids_label}/anat/example.nii.gz"],
+        }
+    )
+
+    if not matched:
+        with pytest.raises(_StopProcessing):
+            process_bids(bids_table, tmp_path, graph_dataset, VerbosityLevel.ERROR)
+        assert subject.hasSession == []
+        return
+
+    process_bids(bids_table, tmp_path, graph_dataset, VerbosityLevel.ERROR)
+    assert subject.hasLabel == pheno_label
+    assert len(subject.hasSession) == 1
+    assert subject.hasSession[0].hasFilePath == (tmp_path / bids_label).as_posix()
 
 
 @pytest.fixture(scope="function")

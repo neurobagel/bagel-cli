@@ -204,7 +204,7 @@ def bids2tsv(
     dataset_tab = b2t2.index_dataset(bids_dir)
     dataset_df = dataset_tab.to_pandas()
     ignore_file = bids_dir / ".bidsignore"
-    if ignore_file.is_file():
+    if ignore_file.is_file() and not dataset_df.empty:
         patterns = GitIgnoreSpec.from_lines(
             ignore_file.read_text(encoding="utf-8").splitlines()
         )

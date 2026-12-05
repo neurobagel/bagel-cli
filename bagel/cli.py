@@ -5,6 +5,7 @@ import click
 import pandas as pd
 import typer
 from bids import BIDSLayout, exceptions
+from pathspec import GitIgnoreSpec
 from rich.progress import Progress, SpinnerColumn, TextColumn, track
 
 from bagel import mappings, models
@@ -171,6 +172,8 @@ def bids2tsv(
 ):
     """
     Convert a BIDS dataset into a minimal tabular format (.tsv) containing information about subject, session, suffix (image contrast), and file path for imaging files.
+
+    Files matching the dataset root .bidsignore are excluded.
     """
     file_utils.check_overwrite(output, overwrite)
 
@@ -200,6 +203,14 @@ def bids2tsv(
     output_columns = ["sub", "ses", "suffix", "path"]
     dataset_tab = b2t2.index_dataset(bids_dir)
     dataset_df = dataset_tab.to_pandas()
+    ignore_file = bids_dir / ".bidsignore"
+    if ignore_file.is_file():
+        patterns = GitIgnoreSpec.from_lines(
+            ignore_file.read_text(encoding="utf-8").splitlines()
+        )
+        ignored = dataset_df["path"].map(patterns.match_file)
+        logger.info(f"Excluded {ignored.sum()} files matching {ignore_file}.")
+        dataset_df = dataset_df.loc[~ignored]
 
     try:
         bids_terms_vocab = bids_utils.fetch_bids_terms_vocab()

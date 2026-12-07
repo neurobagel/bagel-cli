@@ -4,7 +4,52 @@ import pandas as pd
 import pytest
 
 from bagel.cli import bagel
-from bagel.utilities import file_utils
+from bagel.utilities import bids_utils, file_utils
+
+
+@pytest.mark.parametrize(
+    "ignore_patterns,expected",
+    [
+        (None, {"sub-01", "sub-02", "sub-03"}),
+        ("# Ignore a subject\n/sub-02/\n", {"sub-01", "sub-03"}),
+        ("sub-*/\n!/sub-03/\n", {"sub-03"}),
+        ("sub-*/\n", set()),
+    ],
+)
+def test_bids2tsv_honors_root_ignore(
+    tmp_path, monkeypatch, runner, ignore_patterns, expected
+):
+    monkeypatch.setattr(
+        bids_utils,
+        "fetch_bids_terms_vocab",
+        lambda: [
+            {"namespace_prefix": "nb", "terms": [{"abbreviation": "T1w", "id": "T1w"}]}
+        ],
+    )
+    bids_dir = tmp_path / "bids"
+    bids_dir.mkdir()
+    (bids_dir / "dataset_description.json").write_text(
+        '{"Name":"Synthetic for testing","BIDSVersion":"1.10.0"}',
+        encoding="utf-8",
+    )
+    for label in ("sub-01", "sub-02", "sub-03"):
+        anatomy = bids_dir / label / "anat"
+        anatomy.mkdir(parents=True)
+        (anatomy / f"{label}_T1w.nii.gz").touch()
+    if ignore_patterns is not None:
+        (bids_dir / ".bidsignore").write_text(ignore_patterns, encoding="utf-8")
+
+    output = tmp_path / "bids.tsv"
+    result = runner.invoke(
+        bagel, ["bids2tsv", "--bids-dir", bids_dir, "--output", output]
+    )
+
+    if expected:
+        assert result.exit_code == 0, result.output
+        assert set(pd.read_csv(output, sep="\t")["sub"]) == expected
+    else:
+        assert result.exit_code == 1
+        assert not output.exists()
 
 
 @pytest.fixture(scope="function")

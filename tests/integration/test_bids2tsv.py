@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pandas as pd
@@ -334,3 +335,45 @@ def test_app_exits_with_bids_inputs_and_failed_imaging_vocab_fetching(
     assert not default_bids2tsv_output_path.exists()
     assert len(caplog.records) == 1
     assert "Failed to load the imaging modality vocabulary" in caplog.text
+
+
+@pytest.mark.parametrize("has_data", [True, False])
+def test_bids2tsv_warns_when_subject_tree_has_no_files(
+    runner, tmp_path, monkeypatch, propagate_warnings, caplog, has_data
+):
+    bids_dir = tmp_path / "bids"
+    empty_anat = bids_dir / "sub-01" / "ses-01" / "anat"
+    empty_anat.mkdir(parents=True)
+    (bids_dir / "dataset_description.json").write_text(
+        json.dumps({"Name": "Synthetic", "BIDSVersion": "1.10.0"})
+    )
+    if has_data:
+        anat = bids_dir / "sub-02" / "anat"
+        anat.mkdir(parents=True)
+        (anat / "sub-02_T1w.nii.gz").touch()
+
+    from bagel.utilities import bids_utils
+
+    monkeypatch.setattr(bids_utils, "fetch_bids_terms_vocab", lambda: [])
+    monkeypatch.setattr(
+        bids_utils, "create_bids_suffix_uri_lookup", lambda terms: {"T1w": "example"}
+    )
+    output = tmp_path / "bids.tsv"
+    result = runner.invoke(
+        bagel, ["bids2tsv", "--bids-dir", str(bids_dir), "--output", str(output)]
+    )
+    warnings = [
+        record.message
+        for record in caplog.records
+        if "Subject directories without files were excluded" in record.message
+    ]
+    assert warnings == ["Subject directories without files were excluded: sub-01."]
+    if has_data:
+        assert result.exit_code == 0, result.output
+        assert pd.read_csv(output, sep="\t")["sub"].tolist() == ["sub-02"]
+    else:
+        assert result.exit_code == 1, result.output
+        assert result.exception is not None
+        assert isinstance(result.exception, SystemExit), result.exception
+        assert any("No BIDS data files" in record.message for record in caplog.records)
+        assert not output.exists()

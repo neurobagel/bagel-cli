@@ -201,6 +201,25 @@ def bids2tsv(
     dataset_tab = b2t2.index_dataset(bids_dir)
     dataset_df = dataset_tab.to_pandas()
 
+    indexed_subjects = set(dataset_df["sub"].dropna()) if "sub" in dataset_df else set()
+    empty_subjects = sorted(
+        subject_dir.name
+        for subject_dir in bids_dir.glob("sub-*")
+        if subject_dir.is_dir()
+        and subject_dir.name.removeprefix("sub-") not in indexed_subjects
+        and not any(
+            child.is_file() or child.is_symlink() for child in subject_dir.rglob("*")
+        )
+    )
+    if empty_subjects:
+        logger.warning(
+            f"Subject directories without files were excluded: {', '.join(empty_subjects)}."
+        )
+
+    if dataset_df.empty:
+        logger.error(f"No BIDS data files were found in {bids_dir}.")
+        raise typer.Exit(code=1)
+
     try:
         bids_terms_vocab = bids_utils.fetch_bids_terms_vocab()
     except BagelResourceError as e:

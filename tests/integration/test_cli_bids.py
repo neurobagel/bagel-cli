@@ -96,30 +96,44 @@ def test_imaging_sessions_have_expected_labels(
         assert sorted(imaging_ses_labels) == ["ses-01", "ses-02"]
 
 
+@pytest.mark.parametrize(
+    "include_path", [True, False], ids=["with-path", "without-path"]
+)
 def test_imaging_sessions_created_for_bids_metadata(
     runner,
+    tmp_path,
     synthetic_dataset_phenotypic_inputs,
     synthetic_dataset_bids_tsv,
     temp_output_jsonld_path,
     load_test_json,
+    include_path,
 ):
     """
     Check that the JSONLD output contains the expected total number of imaging sessions with
     acquisition metadata.
     """
 
-    runner.invoke(
+    bids_table_path = synthetic_dataset_bids_tsv
+    if not include_path:
+        bids_table = pd.read_csv(bids_table_path, sep="\t", dtype=str)
+        bids_table_path = tmp_path / "bids_without_path.tsv"
+        bids_table.drop(columns="path").to_csv(
+            bids_table_path, sep="\t", index=False
+        )
+
+    result = runner.invoke(
         bagel,
         [
             "create",
             *synthetic_dataset_phenotypic_inputs,
             "--bids-table",
-            synthetic_dataset_bids_tsv,
+            bids_table_path,
             "--output",
             temp_output_jsonld_path,
         ],
     )
 
+    assert result.exit_code == 0, result.output
     output = load_test_json(temp_output_jsonld_path)
 
     sessions_with_acq_metadata = []

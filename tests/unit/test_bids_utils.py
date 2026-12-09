@@ -405,13 +405,20 @@ def test_missing_required_column_produces_error():
     assert "suffix" in error_message
 
 
-def test_header_only_bids_table_produces_error():
+@pytest.mark.parametrize(
+    ("columns", "message"),
+    [
+        (["sub", "ses", "suffix", "path"], "BIDS table is empty"),
+        (["sub", "ses", "path"], "BIDS table does not match the expected schema"),
+    ],
+)
+def test_header_only_bids_table_produces_error(columns, message):
     """Test that a BIDS table with no rows except the header produces an informative error."""
-    bids_table = pd.DataFrame(columns=["sub", "ses", "suffix", "path"])
+    bids_table = pd.DataFrame(columns=columns)
     with pytest.raises(BagelValidationError) as exc_info:
         bids_utils.validate_bids_table(bids_table)
 
-    assert "BIDS table is empty" in str(exc_info.value)
+    assert message in str(exc_info.value)
 
 
 def test_get_bids_suffix_to_std_term_mapping():

@@ -140,6 +140,14 @@ def validate_bids_table(bids_table: pd.DataFrame) -> pd.DataFrame:
     Check that the provided BIDS table is schema-compliant and is not empty,
     returning it if valid.
     """
+    if len(bids_table.index) == 0:
+        required_columns = {
+            name for name, column in bids_table_model.model.columns.items() if column.required
+        }
+        if required_columns.issubset(bids_table.columns):
+            raise BagelValidationError(
+                "The BIDS table is empty (only a header row was found). No imaging metadata to add.",
+            )
     try:
         validated_bids_table = bids_table_model.model.validate(bids_table)
     except pa.errors.SchemaError as err:
@@ -152,10 +160,6 @@ def validate_bids_table(bids_table: pd.DataFrame) -> pd.DataFrame:
         raise BagelValidationError(
             f"The BIDS table does not match the expected schema. Error: {err} {rows_with_errs_note}",
         ) from err
-    if validated_bids_table.empty:
-        raise BagelValidationError(
-            "The BIDS table is empty (only a header row was found). No imaging metadata to add.",
-        )
     return validated_bids_table
 
 

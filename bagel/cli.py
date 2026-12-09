@@ -306,7 +306,8 @@ def create(
         None,
         "--bids-table",
         "-b",
-        help="Path to a TSV file of BIDS metadata for image files, including 'sub', 'ses', 'suffix', and 'path' columns. "
+        help="Path to a TSV file of BIDS metadata for image files, with 'sub', 'ses', and 'suffix' columns. "
+        "The 'path' column is optional. "
         "This file can be created using the 'bagel bids2tsv' command.",
         exists=True,
         file_okay=True,

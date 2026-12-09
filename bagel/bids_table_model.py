@@ -40,6 +40,7 @@ model = pa.DataFrameSchema(
             str,
             pa.Check.is_not_whitespace(error=NO_WHITESPACE_ERR),
             nullable=False,
+            required=False,
         ),
     },
     strict="filter",

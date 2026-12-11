@@ -176,6 +176,54 @@ def test_derivatives_invalid_inputs_raise_error(
     assert temp_output_jsonld_path.exists() == is_output_expected
 
 
+@pytest.mark.parametrize("strict", [False, True])
+def test_missing_processing_status_columns(
+    runner,
+    test_data,
+    synthetic_dataset_phenotypic_inputs,
+    tmp_path,
+    temp_output_jsonld_path,
+    load_test_json,
+    caplog,
+    propagate_warnings,
+    strict,
+):
+    """Report all missing columns and preserve valid inputs unless strict."""
+    status_path = tmp_path / "missing_columns.tsv"
+    status_path.write_text(
+        "bids_participant_id\tbids_session_id\tpipeline_name\n"
+        "sub-01\tses-01\tfmriprep\n"
+    )
+    result = runner.invoke(
+        bagel,
+        [
+            "create",
+            *synthetic_dataset_phenotypic_inputs,
+            "-b",
+            test_data / "bids_metadata_synthetic.tsv",
+            "-n",
+            status_path,
+            "-o",
+            temp_output_jsonld_path,
+            *(["--strict"] if strict else []),
+        ],
+        catch_exceptions=False,
+    )
+
+    assert "missing required columns: pipeline_version, status" in caplog.text
+    if strict:
+        assert result.exit_code == 1
+        assert not temp_output_jsonld_path.exists()
+    else:
+        assert result.exit_code == 0
+        assert "Partial JSON-LD output created" in caplog.text
+        output = load_test_json(temp_output_jsonld_path)
+        sessions = output["hasSamples"][0]["hasSession"]
+        assert any(s["schemaKey"] == "PhenotypicSession" for s in sessions)
+        assert any(s.get("hasAcquisition") for s in sessions)
+        assert not any(s.get("hasCompletedPipeline") for s in sessions)
+
+
 @pytest.mark.parametrize(
     "proc_status_file,completed_pipes_for_missing_ses_sub",
     [

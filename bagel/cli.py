@@ -806,6 +806,18 @@ def process_derivatives(
     """
 
     logger.info("Validating processing status table...")
+    missing_columns = [
+        col
+        for col in PROC_STATUS_COLS.values()
+        if col not in status_df.columns
+    ]
+    if missing_columns:
+        logger.error(
+            "The processing status file is missing required columns: "
+            f"{', '.join(missing_columns)}."
+        )
+        raise _StopProcessing()
+
     # We don't allow empty values in the participant ID column
     if missing_id_rows := pheno_utils.get_rows_with_empty_strings(
         status_df, [PROC_STATUS_COLS["participant"]]

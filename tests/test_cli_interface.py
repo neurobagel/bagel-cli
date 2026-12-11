@@ -1,6 +1,7 @@
 import pytest
 from packaging.version import Version
 
+from bagel import mappings
 from bagel.cli import bagel
 
 
@@ -20,6 +21,31 @@ def test_help_option_override_printed_in_command_help(
     assert result.exit_code == 0
     assert len(caplog.records) == 0
     assert "Show this message and exit" in result.output
+
+
+def test_create_help_lists_config_choices(runner, disable_rich_markup):
+    """The config option should list every available community by name."""
+    result = runner.invoke(bagel, ["create", "--help"], terminal_width=240)
+
+    assert result.exit_code == 0
+    choices = "|".join(
+        config["config_name"] for config in mappings.CONFIG_NAMESPACES_MAPPING
+    )
+    assert choices
+    assert choices.casefold() in result.output.casefold()
+
+
+def test_create_rejects_unknown_config(runner, disable_rich_markup):
+    """An unknown configuration should produce a CLI usage error."""
+    result = runner.invoke(
+        bagel,
+        ["create", "--config", "unknown-community"],
+        catch_exceptions=False,
+    )
+
+    assert result.exit_code == 2
+    assert "unknown-community" in result.output
+    assert mappings.DEFAULT_CONFIG.casefold() in result.output.casefold()
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
+from enum import StrEnum
 from pathlib import Path
 
 import bids2table as b2t2
-import click
 import pandas as pd
 import typer
 from bids import BIDSLayout, exceptions
@@ -35,6 +35,16 @@ OPTION_GROUP_NAMES = {
 }
 
 CUSTOM_SESSION_LABEL = "ses-unnamed"
+
+# Community names are loaded at runtime and may contain spaces or hyphens.
+# Use them as values, with member names independent of the configuration data.
+_config_names = pheno_utils.get_available_configs(
+    mappings.CONFIG_NAMESPACES_MAPPING
+)
+ConfigName = StrEnum(  # type: ignore[misc]
+    "ConfigName",
+    {f"CONFIG_{i}": name for i, name in enumerate(_config_names)},
+)
 
 bagel = typer.Typer(
     help=(
@@ -346,21 +356,11 @@ def create(
         dir_okay=False,
         resolve_path=True,
     ),
-    config: str = typer.Option(
+    config: ConfigName = typer.Option(
         mappings.DEFAULT_CONFIG,
         "--config",
         "-c",
-        # Solution for providing preset choices taken from https://github.com/fastapi/typer/issues/182#issuecomment-1708245110
-        # NOTE: Alternatively, we could dynamically create a string listing the available config names
-        # to include in the option description in the help text. We would then use a callback to validate the config name manually,
-        # instead of using click.Choice which handles displaying the choices and validation automatically.
-        # This might be useful once/if we have many community configurations to choose from or want more flexibility in errors.
-        click_type=click.Choice(
-            pheno_utils.get_available_configs(
-                mappings.CONFIG_NAMESPACES_MAPPING
-            ),
-            case_sensitive=False,
-        ),
+        case_sensitive=False,
         help="Name of the vocabulary configuration used to generate your data dictionary in the annotation tool. "
         "If you are processing data for a Neurobagel subcommunity, choose the subcommunity name here. "
         f"{pheno_utils.additional_config_help_text()}",

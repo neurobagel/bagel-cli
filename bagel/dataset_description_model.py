@@ -128,6 +128,18 @@ class DatasetDescription(BaseModel):
             raise ValueError("'Name' field cannot be an empty string.")
         return value
 
+    @field_validator("repository_url", "access_link", mode="before")
+    @classmethod
+    def require_scheme_for_www_urls(cls, value: Any) -> Any:
+        """Explain how to complete a URL that starts with www."""
+        if isinstance(value, str) and value.lstrip().casefold().startswith(
+            "www."
+        ):
+            raise ValueError(
+                "Include an http:// or https:// scheme in the URL."
+            )
+        return value
+
     @field_validator("authors", "references_and_links", "keywords")
     @classmethod
     def whitespace_list_to_default_empty_list(

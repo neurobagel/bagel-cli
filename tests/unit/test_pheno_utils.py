@@ -1247,3 +1247,19 @@ def test_invalid_dataset_description_raises_error(
     assert "does not match the expected schema" in error_message
     for invalid_field in invalid_fields:
         assert invalid_field in error_message
+
+
+@pytest.mark.parametrize("field", ["RepositoryURL", "AccessLink"])
+@pytest.mark.parametrize(
+    "url", ["www.example.org", "  WWW.EXAMPLE.ORG/data  "]
+)
+def test_dataset_description_explains_missing_url_scheme(field, url):
+    """Explain how to fix scheme-less web URLs in dataset descriptions."""
+    with pytest.raises(BagelValidationError) as exc_info:
+        pheno_utils.parse_dataset_description(
+            {"Name": "Test Dataset", field: url}
+        )
+
+    message = str(exc_info.value)
+    assert field in message
+    assert "Include an http:// or https:// scheme in the URL." in message

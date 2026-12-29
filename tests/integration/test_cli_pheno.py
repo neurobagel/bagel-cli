@@ -1033,6 +1033,7 @@ def test_invalid_dataset_description_handled_gracefully(
         "AccessType": "unknown",  # unrecognized access type
         "AccessEmail": "invalid email",  # not a valid email
         "AccessLink": 12345,  # not a valid URL
+        "RepositoryURL": "www.example.org/data",
     }
     with open(
         tmp_path / "invalid_dataset_description.json", "w", encoding="utf-8"
@@ -1064,6 +1065,7 @@ def test_invalid_dataset_description_handled_gracefully(
     assert (
         "dataset description does not match the expected schema" in caplog.text
     )
+    assert "Include an http:// or https:// scheme in the URL." in caplog.text
     assert "No JSON-LD output created" in caplog.text
 
 
